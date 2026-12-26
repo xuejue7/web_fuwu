@@ -4,6 +4,8 @@
 #include <string>
 #include <stdint.h>
 #include <list>
+#include <fstream>
+#include <sstream>
 
 namespace sylar{
 
@@ -52,10 +54,13 @@ public:
     typedef std::shared_ptr<LogAppender> ptr;
     virtual ~LogAppender();
 
-    void log(LogLevel::Level level,LogEvent::ptr event);
+    virtual void log(LogLevel::Level level,LogEvent::ptr event) = 0;
 
-private:
+    void setFormatter(LogFormatter::ptr val){m_formatter = val;}
+    LogFormatter::ptr getFormatter() const{return m_formatter;}
+protected:
     LogLevel::Level m_level;
+    LogFormatter::ptr m_formatter;
 };
 
 
@@ -77,7 +82,7 @@ public:
     void delAppender(LogAppender::ptr appender);
     LogLevel::Level getlevel() const{ return m_level;}
     void setLevel(LogLevel::Level val){m_level = val;}
-    
+
 private:
     std::string m_name;                     //日志名称
     LogLevel::Level m_level;                //日志级别
@@ -88,11 +93,23 @@ private:
 
 //输出到控制台的appender
 class StdoutAppender : public LogAppender{
-
+public:
+    typedef std::shared_ptr<StdoutAppender> ptr;
+    void log(LogLevel::Level level,LogEvent::ptr event) override;
+private:
 };
 //输出到文件的appender
 class FileLogAppender : public LogAppender{
-
+public:
+    typedef std::shared_ptr<FileLogAppender> ptr;
+    FileLogAppender(const std::string& filename);
+    void log(LogLevel::Level level,LogEvent::ptr event) override;
+    
+    //重新打开文件 打开成功返回true
+    bool reopen();
+private:
+    std::string m_filename;
+    std::ofstream m_filestream;
 };
 
 
